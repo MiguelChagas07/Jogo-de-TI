@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jogo de Tecnologias - Drag & Drop</title>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;800&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #7e22ce 100%);
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(120, 119, 198, 0.3), transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(139, 92, 246, 0.3), transparent 50%),
+                radial-gradient(circle at 40% 20%, rgba(59, 130, 246, 0.2), transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+            font-size: 3.5em;
+            font-weight: 800;
+            text-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            letter-spacing: -1px;
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .level-selection {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 50px 40px;
+            border-radius: 30px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .level-selection h2 {
+            margin-bottom: 35px;
+            color: #1e3c72;
+            font-size: 2em;
+            font-weight: 700;
+        }
+
+        .level-buttons {
+            display: flex;
+            gap: 25px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .level-btn {
+            padding: 20px 50px;
+            font-size: 1.3em;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            font-weight: 700;
+            color: white;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+
+        .level-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.2);
+            transition: left 0.5s;
+        }
+
+        .level-btn:hover::before {
+            left: 100%;
+        }
+
+        .level-btn.easy {
+            background: linear-gradient(135deg, #00c3ff 0%, #1de1ff 100%);
+        }
+
+        .level-btn.medium {
+            background: linear-gradient(135deg, #d9ee53ea 0%, #eeff00 100%);
+        }
+
+        .level-btn.hard {
+            background: linear-gradient(135deg, #ff2828 0%, #ff0101 100%);
+        }
+
+        .level-btn:hover {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.3);
+        }
+
+        .level-btn:active {
+            transform: translateY(-2px) scale(1.02);
+        }
+
+        .game-area {
+            display: none;
+        }
+
+        .score-board {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 25px;
+            border-radius: 20px;
+            text-align: center;
+            margin-bottom: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        .score-board h2 {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-size: 2.5em;
+            font-weight: 800;
+        }
+
+        .game-content {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+        }
+
+        .items-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            animation: fadeInLeft 0.8s ease-out;
+        }
+
+        @keyframes fadeInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .items-container h3 {
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-size: 1.5em;
+            font-weight: 700;
+        }
+
+        .items-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .item {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 15px;
+            cursor: move;
+            font-weight: 600;
+            font-size: 1.05em;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s;
+        }
+
+        .item:hover::before {
+            left: 100%;
+        }
+
+        .item:hover {
+            transform: translateX(10px) scale(1.05);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.6);
+        }
+
+        .item:active {
+            transform: scale(0.98);
+        }
+
+        .item.dragging {
+            opacity: 0.5;
+            transform: rotate(5deg) scale(1.1);
+        }
+
+        .categories-container {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            animation: fadeInRight 0.8s ease-out;
+        }
+
+        @keyframes fadeInRight {
+            from {
+                opacity: 0;
+                transform: translateX(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .drop-zone {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 3px dashed rgba(102, 126, 234, 0.3);
+            border-radius: 20px;
+            padding: 25px;
+            min-height: 220px;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .drop-zone::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .drop-zone:hover::before {
+            opacity: 1;
+        }
+
+        .drop-zone h3 {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 18px;
+            text-align: center;
+            font-size: 1.2em;
+            font-weight: 700;
+        }
+
+        .drop-zone.drag-over {
+            background: rgba(102, 126, 234, 0.1);
+            border-color: #667eea;
+            border-style: solid;
+            transform: scale(1.03);
+            box-shadow: 0 10px 35px rgba(102, 126, 234, 0.3);
+        }
+
+        .drop-zone.correct {
+            background: rgba(16, 185, 129, 0.15);
+            border-color: #10b981;
+            border-style: solid;
+            animation: pulse-correct 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .drop-zone.incorrect {
+            background: rgba(239, 68, 68, 0.15);
+            border-color: #ef4444;
+            border-style: solid;
+            animation: shake 0.5s;
+        }
+
+        @keyframes pulse-correct {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.08); box-shadow: 0 15px 40px rgba(16, 185, 129, 0.4); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-8px); }
+            20%, 40%, 60%, 80% { transform: translateX(8px); }
+        }
+
+        .dropped-items {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .dropped-item {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+            padding: 12px 18px;
+            border-radius: 12px;
+            color: #1e3c72;
+            font-weight: 600;
+            border: 2px solid rgba(102, 126, 234, 0.2);
+            transition: all 0.3s;
+            animation: dropIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes dropIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px) scale(0.8);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .dropped-item:hover {
+            transform: translateX(5px);
+            border-color: rgba(102, 126, 234, 0.5);
+        }
+
+        @media (max-width: 768px) {
+            .game-content {
+                grid-template-columns: 1fr;
+            }
+
+            .categories-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Jogo de Tecnologias TI</h1>
+
+        <div class="level-selection" id="levelSelection">
+            <h2>Escolha o Nível de Dificuldade</h2>
+            <div class="level-buttons">
+                <button class="level-btn easy" onclick="startGame('easy')">
+                    Fácil<br><small>(10 itens)</small>
+                </button>
+                <button class="level-btn medium" onclick="startGame('medium')">
+                    Médio<br><small>(15 itens)</small>
+                </button>
+                <button class="level-btn hard" onclick="startGame('hard')">
+                    Difícil<br><small>(25 itens)</small>
+                </button>
+            </div>
+        </div>
+
+        <div class="game-area" id="gameArea">
+            <div class="score-board">
+                <h2>Pontuação: <span id="score">100</span></h2>
+            </div>
+
+            <div class="game-content">
+                <div class="items-container">
+                    <h3>📦 Tecnologias</h3>
+                    <div class="items-list" id="itemsList"></div>
+                </div>
+
+                <div class="categories-container">
+                    <div class="drop-zone" data-category="linguagens">
+                        <h3>💻 Linguagens de Programação</h3>
+                        <div class="dropped-items"></div>
+                    </div>
+                    <div class="drop-zone" data-category="frameworks">
+                        <h3>🔧 Frameworks / Bibliotecas</h3>
+                        <div class="dropped-items"></div>
+                    </div>
+                    <div class="drop-zone" data-category="relacional">
+                        <h3>🗄️ Banco de Dados Relacional</h3>
+                        <div class="dropped-items"></div>
+                    </div>
+                    <div class="drop-zone" data-category="naorelacional">
+                        <h3>📊 Banco de Dados Não Relacional</h3>
+                        <div class="dropped-items"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Animação de fundo com partículas
+        function createBackgroundAnimation() {
+            const canvas = document.createElement('canvas');
+            canvas.style.position = 'fixed';
+            canvas.style.top = '0';
+            canvas.style.left = '0';
+            canvas.style.width = '100%';
+            canvas.style.height = '100%';
+            canvas.style.zIndex = '0';
+            canvas.style.pointerEvents = 'none';
+            document.body.insertBefore(canvas, document.body.firstChild);
+
+            const ctx = canvas.getContext('2d');
+            let width = canvas.width = window.innerWidth;
+            let height = canvas.height = window.innerHeight;
+
+            const particles = [];
+            const particleCount = 50;
+
+            class Particle {
+                constructor() {
+                    this.reset();
+                }
+
+                reset() {
+                    this.x = Math.random() * width;
+                    this.y = Math.random() * height;
+                    this.size = Math.random() * 3 + 1;
+                    this.speedX = Math.random() * 1 - 0.5;
+                    this.speedY = Math.random() * 1 - 0.5;
+                    this.opacity = Math.random() * 0.5 + 0.2;
+                }
+
+                update() {
+                    this.x += this.speedX;
+                    this.y += this.speedY;
+
+                    if (this.x > width || this.x < 0) this.speedX *= -1;
+                    if (this.y > height || this.y < 0) this.speedY *= -1;
+                }
+
+                draw() {
+                    ctx.fillStyle = `rgba(255, 255, 255, ${this.opacity})`;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            for (let i = 0; i < particleCount; i++) {
+                particles.push(new Particle());
+            }
+
+            function animate() {
+                ctx.clearRect(0, 0, width, height);
+
+                particles.forEach(particle => {
+                    particle.update();
+                    particle.draw();
+                });
+
+                // Conectar partículas próximas
+                for (let i = 0; i < particles.length; i++) {
+                    for (let j = i + 1; j < particles.length; j++) {
+                        const dx = particles[i].x - particles[j].x;
+                        const dy = particles[i].y - particles[j].y;
+                        const distance = Math.sqrt(dx * dx + dy * dy);
+
+                        if (distance < 150) {
+                            ctx.strokeStyle = `rgba(255, 255, 255, ${0.1 * (1 - distance / 150)})`;
+                            ctx.lineWidth = 1;
+                            ctx.beginPath();
+                            ctx.moveTo(particles[i].x, particles[i].y);
+                            ctx.lineTo(particles[j].x, particles[j].y);
+                            ctx.stroke();
+                        }
+                    }
+                }
+
+                requestAnimationFrame(animate);
+            }
+
+            animate();
+
+            window.addEventListener('resize', () => {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            });
+
+            // Efeito de mouse
+            let mouseX = 0;
+            let mouseY = 0;
+
+            document.addEventListener('mousemove', (e) => {
+                mouseX = e.clientX;
+                mouseY = e.clientY;
+
+                particles.forEach(particle => {
+                    const dx = mouseX - particle.x;
+                    const dy = mouseY - particle.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+
+                    if (distance < 100) {
+                        particle.x -= dx / distance * 2;
+                        particle.y -= dy / distance * 2;
+                    }
+                });
+            });
+        }
+
+        // Inicializar animação de fundo
+        createBackgroundAnimation();
+
+        // Base de dados das tecnologias
+        const allTechnologies = {
+            easy: [
+                { name: 'Python', category: 'linguagens' },
+                { name: 'JavaScript', category: 'linguagens' },
+                { name: 'React', category: 'frameworks' },
+                { name: 'Vue.js', category: 'frameworks' },
+                { name: 'MySQL', category: 'relacional' },
+                { name: 'PostgreSQL', category: 'relacional' },
+                { name: 'MongoDB', category: 'naorelacional' },
+                { name: 'Redis', category: 'naorelacional' },
+                { name: 'Java', category: 'linguagens' },
+                { name: 'Angular', category: 'frameworks' }
+            ],
+            medium: [
+                { name: 'Python', category: 'linguagens' },
+                { name: 'JavaScript', category: 'linguagens' },
+                { name: 'Java', category: 'linguagens' },
+                { name: 'C#', category: 'linguagens' },
+                { name: 'React', category: 'frameworks' },
+                { name: 'Vue.js', category: 'frameworks' },
+                { name: 'Angular', category: 'frameworks' },
+                { name: 'Django', category: 'frameworks' },
+                { name: 'MySQL', category: 'relacional' },
+                { name: 'PostgreSQL', category: 'relacional' },
+                { name: 'Oracle', category: 'relacional' },
+                { name: 'MongoDB', category: 'naorelacional' },
+                { name: 'Redis', category: 'naorelacional' },
+                { name: 'Cassandra', category: 'naorelacional' },
+                { name: 'Ruby', category: 'linguagens' }
+            ],
+            hard: [
+                { name: 'Python', category: 'linguagens' },
+                { name: 'JavaScript', category: 'linguagens' },
+                { name: 'Java', category: 'linguagens' },
+                { name: 'C#', category: 'linguagens' },
+                { name: 'PHP', category: 'linguagens' },
+                { name: 'Ruby', category: 'linguagens' },
+                { name: 'Go', category: 'linguagens' },
+                { name: 'Rust', category: 'linguagens' },
+                { name: 'TypeScript', category: 'linguagens' },
+                { name: 'React', category: 'frameworks' },
+                { name: 'Vue.js', category: 'frameworks' },
+                { name: 'Angular', category: 'frameworks' },
+                { name: 'Django', category: 'frameworks' },
+                { name: 'Flask', category: 'frameworks' },
+                { name: 'Spring Boot', category: 'frameworks' },
+                { name: 'Laravel', category: 'frameworks' },
+                { name: 'Express.js', category: 'frameworks' },
+                { name: 'MySQL', category: 'relacional' },
+                { name: 'PostgreSQL', category: 'relacional' },
+                { name: 'Oracle', category: 'relacional' },
+                { name: 'SQL Server', category: 'relacional' },
+                { name: 'MongoDB', category: 'naorelacional' },
+                { name: 'Redis', category: 'naorelacional' },
+                { name: 'Cassandra', category: 'naorelacional' },
+                { name: 'CouchDB', category: 'naorelacional' }
+            ]
+        };
+
+        let currentLevel = '';
+        let score = 100;
+        let totalItems = 0;
+        let itemsPlaced = 0;
+
+        // Sons de feedback usando Web Audio API
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(frequency, duration, type = 'success') {
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            oscillator.frequency.value = frequency;
+            oscillator.type = 'sine';
+
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + duration);
+
+            if (type === 'success') {
+                setTimeout(() => {
+                    const osc2 = audioContext.createOscillator();
+                    const gain2 = audioContext.createGain();
+                    osc2.connect(gain2);
+                    gain2.connect(audioContext.destination);
+                    osc2.frequency.value = frequency * 1.5;
+                    gain2.gain.setValueAtTime(0.2, audioContext.currentTime);
+                    gain2.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+                    osc2.start(audioContext.currentTime);
+                    osc2.stop(audioContext.currentTime + 0.1);
+                }, 100);
+            }
+        }
+
+        function startGame(level) {
+            currentLevel = level;
+            score = 100;
+            itemsPlaced = 0;
+
+            document.getElementById('levelSelection').style.display = 'none';
+            document.getElementById('gameArea').style.display = 'block';
+            document.getElementById('score').textContent = score;
+
+            const technologies = [...allTechnologies[level]];
+            totalItems = technologies.length;
+
+            // Embaralhar array
+            for (let i = technologies.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [technologies[i], technologies[j]] = [technologies[j], technologies[i]];
+            }
+
+            const itemsList = document.getElementById('itemsList');
+            itemsList.innerHTML = '';
+
+            technologies.forEach((tech, index) => {
+                const item = document.createElement('div');
+                item.className = 'item';
+                item.draggable = true;
+                item.textContent = tech.name;
+                item.dataset.category = tech.category;
+                item.dataset.id = index;
+
+                item.addEventListener('dragstart', handleDragStart);
+                item.addEventListener('dragend', handleDragEnd);
+
+                itemsList.appendChild(item);
+            });
+
+            setupDropZones();
+        }
+
+        function setupDropZones() {
+            const dropZones = document.querySelectorAll('.drop-zone');
+            dropZones.forEach(zone => {
+                zone.querySelector('.dropped-items').innerHTML = '';
+                zone.addEventListener('dragover', handleDragOver);
+                zone.addEventListener('drop', handleDrop);
+                zone.addEventListener('dragleave', handleDragLeave);
+            });
+        }
+
+        let draggedElement = null;
+
+        function handleDragStart(e) {
+            draggedElement = e.target;
+            e.target.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+        }
+
+        function handleDragEnd(e) {
+            e.target.classList.remove('dragging');
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            e.currentTarget.classList.add('drag-over');
+        }
+
+        function handleDragLeave(e) {
+            if (e.target.classList.contains('drop-zone')) {
+                e.target.classList.remove('drag-over');
+            }
+        }
+
+        async function handleDrop(e) {
+            e.preventDefault();
+            const dropZone = e.currentTarget;
+            dropZone.classList.remove('drag-over');
+
+            if (!draggedElement) return;
+
+            const itemCategory = draggedElement.dataset.category;
+            const zoneCategory = dropZone.dataset.category;
+            const itemName = draggedElement.textContent;
+
+            if (itemCategory === zoneCategory) {
+                // Acerto!
+                dropZone.classList.add('correct');
+                setTimeout(() => dropZone.classList.remove('correct'), 500);
+                playSound(523.25, 0.2, 'success');
+
+                const droppedItem = document.createElement('div');
+                droppedItem.className = 'dropped-item';
+                droppedItem.textContent = itemName;
+                dropZone.querySelector('.dropped-items').appendChild(droppedItem);
+
+                draggedElement.remove();
+                itemsPlaced++;
+
+                if (itemsPlaced === totalItems) {
+                    setTimeout(() => showFinalMessage(), 500);
+                }
+            } else {
+                // Erro!
+                dropZone.classList.add('incorrect');
+                setTimeout(() => dropZone.classList.remove('incorrect'), 500);
+                playSound(200, 0.3, 'error');
+                
+                score = Math.max(0, score - 5);
+                document.getElementById('score').textContent = score;
+
+                await Swal.fire({
+                    icon: 'error',
+                    title: 'Ops! Categoria errada!',
+                    text: `Essa tecnologia não pertence a esta categoria. -5 pontos!`,
+                    timer: 2000,
+                    showConfirmButton: false,
+                    toast: true,
+                    position: 'top-end'
+                });
+            }
+
+            draggedElement = null;
+        }
+
+        async function showFinalMessage() {
+            let message = '';
+            let icon = 'success';
+
+            if (score === 100) {
+                message = '🏆 PERFEITO! Você acertou todas sem errar nenhuma!';
+                icon = 'success';
+            } else if (score >= 80) {
+                message = '😊 Muito bem! Você teve um ótimo desempenho!';
+                icon = 'success';
+            } else if (score >= 60) {
+                message = '👍 Bom trabalho! Continue praticando!';
+                icon = 'info';
+            } else {
+                message = '💪 Não desanime! Tente novamente para melhorar!';
+                icon = 'warning';
+            }
+
+            await Swal.fire({
+                icon: icon,
+                title: 'Desafio Concluído!',
+                html: `<p style="font-size: 1.2em;">${message}</p><p style="font-size: 2em; font-weight: bold; color: #667eea;">Pontuação Final: ${score} pontos</p>`,
+                confirmButtonText: 'Jogar Novamente',
+                confirmButtonColor: '#667eea',
+                allowOutsideClick: false
+            });
+
+            // Reiniciar jogo
+            document.getElementById('gameArea').style.display = 'none';
+            document.getElementById('levelSelection').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
